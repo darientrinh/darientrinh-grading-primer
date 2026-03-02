@@ -40,6 +40,8 @@ def create_student():
         return jsonify({"error: student does not exist"}), 404
     if not course:
         return jsonify({"error: student does not do course"}), 404
+    if mark < 0 and mark > 100:
+        return jsonify({"error: mark cannot be less than 0 and greater than 100"}), 404
     
     student = db.insert_student(name, course, mark)
     return jsonify(student), 200
