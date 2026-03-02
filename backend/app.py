@@ -57,7 +57,7 @@ def update_student(student_id):
     student_data = request.json
     name = student_data.get('name')
     course = student_data.get('course')
-    mark = student.data.get('mark')
+    mark = student_data.get('mark')
     student = db.get_student_by_id(student_id)
     if not student:
         return jsonify({"errror: student does not exist"}), 404
