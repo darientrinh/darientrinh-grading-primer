@@ -40,7 +40,7 @@ def create_student():
         return jsonify({"error: student does not exist"}), 404
     if not course:
         return jsonify({"error: student does not do course"}), 404
-    if mark < 0 and mark > 100:
+    if mark < 0 or mark > 100:
         return jsonify({"error: mark cannot be less than 0 and greater than 100"}), 404
     
     student = db.insert_student(name, course, mark)
@@ -56,16 +56,23 @@ def update_student(student_id):
     param mark: The mark the student received (from request body)
     return: The updated student if successful
     """
-    student_data = request.json
+    student = db.get_student_by_id(student_id)
+    if not student:
+        return jsonify({"error": "student does not exist"}), 404
+
+    student_data = request.json or {}
+
     name = student_data.get('name')
     course = student_data.get('course')
     mark = student_data.get('mark')
-    student = db.get_student_by_id(student_id)
-    if not student:
-        return jsonify({"errror: student does not exist"}), 404
-    
-    student = db.update_student(student_id, name, course, mark)
-    return jsonify(student), 200
+
+    if mark is not None:
+        if mark < 0 or mark > 100:
+            return jsonify({"error": "mark must be between 0 and 100"}), 400
+
+    updated_student = db.update_student(student_id, name, course, mark)
+
+    return jsonify(updated_student), 200
 
 
 
@@ -75,11 +82,15 @@ def delete_student(student_id):
     Route to delete student by id
     return: The deleted student
     """
-    student = db.get_student_by_id(student_id)
+    try:
+        student = db.get_student_by_id(student_id)
+    except Exception:
+        return jsonify({"error": "cannot delete as student does not exist"}), 404
+
     if not student:
-        return jsonify({"error: cannot delete as student does not exist"}), 404
-    
-    student = db.delete_student(student_id)
+        return jsonify({"error": "cannot delete as student does not exist"}), 404
+
+    db.delete_student(student_id)
     return jsonify(student), 200
     
 
