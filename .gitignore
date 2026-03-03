@@ -1,2 +1,5 @@
-no-commit/
+# Environment variables
+.env
+
+# Dependencies
 node_modules/

@@ -17,12 +17,8 @@ def get_students():
     Route to fetch all students from the database
     return: Array of student objects
     """
-    # TODO: replace with your implementation. This is a mock response
-    return jsonify([
-        {'course': 'COMP1531', 'id': 1, 'mark': 85, 'name': 'Alice Zhang'},
-        {'course': 'COMP1531', 'id': 2, 'mark': 72, 'name': 'Bob Smith'}
-    ]), 200
-
+    students = db.get_all_students()
+    return jsonify(students), 200
 
 @app.route("/students", methods=["POST"])
 def create_student():
@@ -36,8 +32,19 @@ def create_student():
 
     # Getting the request body - replace with your implementation
     student_data = request.json
+    name = student_data.get('name')
+    course = student_data.get('course')
+    mark = student_data.get('mark', 0)
 
-    pass
+    if not name:
+        return jsonify({"error: student does not exist"}), 404
+    if not course:
+        return jsonify({"error: student does not do course"}), 404
+    if mark < 0 or mark > 100:
+        return jsonify({"error: mark cannot be less than 0 and greater than 100"}), 404
+    
+    student = db.insert_student(name, course, mark)
+    return jsonify(student), 200
 
 
 @app.route("/students/<int:student_id>", methods=["PUT"])
@@ -49,7 +56,24 @@ def update_student(student_id):
     param mark: The mark the student received (from request body)
     return: The updated student if successful
     """
-    pass  # replace with your implementation
+    student = db.get_student_by_id(student_id)
+    if not student:
+        return jsonify({"error": "student does not exist"}), 404
+
+    student_data = request.json or {}
+
+    name = student_data.get('name')
+    course = student_data.get('course')
+    mark = student_data.get('mark')
+
+    if mark is not None:
+        if mark < 0 or mark > 100:
+            return jsonify({"error": "mark must be between 0 and 100"}), 400
+
+    updated_student = db.update_student(student_id, name, course, mark)
+
+    return jsonify(updated_student), 200
+
 
 
 @app.route("/students/<int:student_id>", methods=["DELETE"])
@@ -58,16 +82,36 @@ def delete_student(student_id):
     Route to delete student by id
     return: The deleted student
     """
-    pass  # replace with your implementation
+    try:
+        student = db.get_student_by_id(student_id)
+    except Exception:
+        return jsonify({"error": "cannot delete as student does not exist"}), 404
+
+    if not student:
+        return jsonify({"error": "cannot delete as student does not exist"}), 404
+
+    db.delete_student(student_id)
+    return jsonify(student), 200
+    
+
 
 
 @app.route("/stats")
 def get_stats():
     """
-    Route to show the stats of all student marks 
+    Route to show the stats of all student marks
     return: An object with the stats (count, average, min, max)
     """
-    pass  # replace with your implementation
+    students = db.get_all_students()
+    if not students:
+        return jsonify({"count": 0, "average": 0, "min": 0, "max": 0}), 200
+
+    marks = []
+    for s in students:
+        marks.append(s["mark"])
+
+    return jsonify({"count": len(marks), "average": sum(marks) / len(marks), "min": min(marks), "max": max(marks)}), 200
+
 
 
 @app.route("/")
